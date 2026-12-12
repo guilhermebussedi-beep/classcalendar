@@ -130,22 +130,23 @@ window.addEventListener("hashchange",route);
 
 /* ---- Draw one class ---- */
 function render(LESSONS){
-const D=LESSONS.slice().sort((a,b)=>a.d<b.d?-1:1),L=D.slice().reverse(),f=L[0];
+const D=LESSONS.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),L=D.slice().reverse(),f=L[0];
+const num={};D.forEach(l=>{num[l.t]=(num[l.t]||0)+1;l.k=num[l.t]});
 if(!f){$("last").innerHTML='<div class="k">Last lesson</div><h2>No lessons yet</h2><p class="sub">The first lesson will show here once it has been taught.</p>';$("prog").style.display="none"}
 else{
-const sub=l=>l.cont?"Finishing the last lesson's work":`Lesson ${l.i} of ${l.n}`;
+const sub=l=>l.cont?"Finishing the last lesson's work":`Lesson ${l.k} of this topic`;
 $("last").innerHTML=`<div class="k">Last lesson · ${fmt(pd(f.d))}</div><h2>Topic ${esc(f.t)}: ${esc(f.tn)}</h2><div class="sub">${sub(f)}</div>${skills(f)}
 <p class="tip">Missed it? Go through the lesson slides, then do the booklet practice for ${f.s.map(x=>esc(x[0])).join(", ")}. Bring your questions to the next lesson.</p>`;
-const cur=D.filter(l=>l.t===f.t&&!l.cont),n=(cur[0]||f).n||cur.length,got=cur.length;
+const got=D.filter(l=>l.t===f.t).length;
 $("prog").style.display="";
-$("prog").innerHTML=`<div class="k">This topic so far</div><h3 style="margin-top:6px">Topic ${esc(f.t)}: ${esc(f.tn)}</h3><div class="big">${got} of ${n}</div><div class="sub">lessons taught</div><div class="dots">${Array.from({length:n},(_,i)=>`<i class="${i<got?"on":""}"></i>`).join("")}</div><div class="key"><span><b></b>A: core skills</span><span><b class="B"></b>B: stretch skills</span></div>`;
+$("prog").innerHTML=`<div class="k">This topic so far</div><h3 style="margin-top:6px">Topic ${esc(f.t)}: ${esc(f.tn)}</h3><div class="big">${got}</div><div class="sub">lesson${got>1?"s":""} so far</div><div class="dots">${Array.from({length:got},()=>`<i class="on"></i>`).join("")}</div><div class="key"><span><b></b>A: core skills</span><span><b class="B"></b>B: stretch skills</span></div>`;
 }
 const topics=[];D.forEach(l=>{if(!topics.includes(l.t))topics.push(l.t)});
 let sel="all";
 function drawFilters(){$("filters").innerHTML=topics.length?[["all","All topics"],...topics.slice().reverse().map(t=>[t,"Topic "+t])].map(([v,lab])=>`<button type="button" data-t="${esc(v)}" aria-pressed="${sel===v}">${esc(lab)}</button>`).join(""):""}
 function drawLog(){let w="";const rows=L.slice(f?1:0).filter(l=>sel==="all"||l.t===sel);
  $("log").innerHTML=rows.map(l=>{const d=pd(l.d),m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));const wk=fmt(m);const h=wk!==w?`<p class="wk">Week of ${wk}</p>`:"";w=wk;
- return `${h}<div class="ent"><div class="dt">${fmt(d)}<small>${l.cont?"Catch-up":"Lesson "+l.i+" of "+l.n}</small></div><div><h3>Topic ${esc(l.t)}: ${esc(l.tn)}</h3>${skills(l)}</div></div>`}).join("")||'<p class="sub">Nothing here yet.</p>'}
+ return `${h}<div class="ent"><div class="dt">${fmt(d)}<small>${l.cont?"Catch-up":"Lesson "+l.k}</small></div><div><h3>Topic ${esc(l.t)}: ${esc(l.tn)}</h3>${skills(l)}</div></div>`}).join("")||'<p class="sub">Nothing here yet.</p>'}
 $("filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;sel=b.dataset.t;drawFilters();drawLog()};
 drawFilters();drawLog();
 $("done").innerHTML=topics.filter(t=>!f||t!==f.t).map(t=>{const x=D.find(l=>l.t===t);return `<span><b>T${esc(t)}</b>${esc(x.tn)}</span>`}).join("")||`<span>None yet</span>`;
