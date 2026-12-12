@@ -227,11 +227,12 @@ const save=()=>{try{localStorage.setItem(KEY+(PRET?"-test":""),JSON.stringify(CK
   queue(k,()=>api({action:"save",key:k,value:v===null?null:JSON.parse(v)}))})};
 const skt=(c,t,s)=>{const T=c.T[t];return T?((T[s[0]]||[])[+s.slice(1)-1]||""):""};
 let sel=null;
-function slotsOf(c){const plan=c.plan.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),per=[];
+let SCHOOL=null;
+function slotsOf(c){if(!SCHOOL){SCHOOL=new Set();C.forEach(x=>x.plan.forEach(r=>SCHOOL.add(r.d)))}const plan=c.plan.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),per=[];
  for(let p=1;p<=TT.np;p++)for(let wd=0;wd<5;wd++)if(TT.g[wd+"-"+p]===c.cls)per.push([wd,p]);
  let out;
  if(!per.length)out=plan.map(r=>({d:r.d,date:r.d,p:0}));
- else{out=[];const last=pd(plan[plan.length-1].d);for(let x=pd(plan[0].d);x<=last;x=add(x,1)){const wd=x.getDay()-1;if(wd<0||wd>4)continue;const k=iso(x);if(c.offBy[k])continue;
+ else{out=[];const last=pd(plan[plan.length-1].d);for(let x=pd(plan[0].d);x<=last;x=add(x,1)){const wd=x.getDay()-1;if(wd<0||wd>4)continue;const k=iso(x);if(c.offBy[k]||!SCHOOL.has(k))continue;
   per.filter(q=>q[0]===wd).forEach(q=>out.push({d:k+"_"+String(q[1]).padStart(2,"0"),date:k,p:q[1]}))}}
  if(!PRET){const have=new Set(out.map(x=>x.d));Object.keys(CK).forEach(k=>{const[cls,id]=k.split("|");if(cls!==c.cls||have.has(id))return;const m=id.match(/^(\d{4}-\d\d-\d\d)(?:_(\d\d))?$/);if(m)out.push({d:id,date:m[1],p:m[2]?+m[2]:0})})}
  return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
