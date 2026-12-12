@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maths lessons taught 2027 | Mr. Bussedi</title>
+<!-- One student site for all of Mr. Bussedi's 2027 maths classes.
+     A student picks their class, then sees the lessons taught so far.
+     Lessons come from one Google Sheet per class (shared "anyone with the link can view").
+     A row is only added to a Sheet once Mr. Bussedi has confirmed the lesson was taught,
+     and the site also hides any row dated after today (Rio de Janeiro time).
+     Plain HTML/CSS/JS, no build step, like the question bank. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{--bg:#f6f8fb;--ink:#17202c;--soft:#5b6675;--rule:#e4e8ee;--c:#0e8486;--c2:#0b5f61;--on:#fff;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:hidden;min-height:100vh}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:700;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,5vw,42px)}h2{font-size:clamp(21px,3.2vw,28px)}h3{font-size:18px}
+.wrap{max-width:900px;margin:0 auto}
+.band{padding-inline:max(4vw,16px)}
+.hero{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;padding:clamp(22px,4vw,40px) max(4vw,16px) clamp(60px,8vw,80px);transition:background .3s}
+.hero p{margin:8px 0 0;max-width:46em;opacity:.92}
+.tag{display:inline-block;font:500 13px Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 12px;margin-bottom:12px}
+.back{float:right;font:500 14px Outfit,sans-serif;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:6px 14px;cursor:pointer;text-decoration:none}
+.back:hover{background:rgba(255,255,255,.28)}
+/* class picker */
+.home .hero{--c:#24324a;--c2:#111a2b}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:-48px}
+.cls{display:block;text-decoration:none;color:var(--ink);background:#fff;border-radius:18px;padding:22px 20px;box-shadow:0 6px 24px rgba(15,40,50,.12);border-top:6px solid var(--cc);transition:transform .15s,box-shadow .15s}
+.cls:hover,.cls:focus-visible{transform:translateY(-3px);box-shadow:0 10px 28px rgba(15,40,50,.18);outline:none}
+.cls b{display:block;font:700 40px/1 Outfit,sans-serif;color:var(--cc)}
+.cls span{display:block;margin-top:8px;color:var(--soft);font-size:15px}
+.hint{color:var(--soft);font-size:15px;margin:22px 0}
+/* class page */
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:-48px}
+.card{background:#fff;border-radius:18px;padding:clamp(18px,3vw,26px);box-shadow:0 6px 24px rgba(15,40,50,.12)}
+.k{font:500 14px Outfit,sans-serif;color:var(--c);letter-spacing:.03em;text-transform:uppercase}
+.sub{color:var(--soft);margin:4px 0 0}
+.card h2{margin:6px 0 2px}
+.sk{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.sk li{display:grid;grid-template-columns:2.8em minmax(0,1fr);gap:10px;align-items:baseline}
+.sk b{font:700 14px Outfit,sans-serif;color:var(--on);background:var(--c);border-radius:6px;text-align:center;padding:1px 0}
+.sk b.B{background:#c2600f}
+.tip{margin:16px 0 0;font-size:15px;background:#f3f6f8;border-left:4px solid var(--c);border-radius:8px;padding:10px 14px}
+.big{font:700 clamp(40px,6vw,54px)/1 Outfit,sans-serif;margin:10px 0 2px;color:var(--c)}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.dots i{width:22px;height:22px;border-radius:6px;border:2px solid var(--c)}.dots i.on{background:var(--c)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:14px}.key b{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}.key b.B{background:#c2600f}
+.sec{margin-top:36px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.filters button{font:500 14px Outfit,sans-serif;border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.wk{font:500 14px Outfit,sans-serif;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin:26px 0 0}
+.ent{display:grid;grid-template-columns:7em minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--rule)}
+.dt{font:700 19px/1.1 Outfit,sans-serif}.dt small{display:block;font:14px "Atkinson Hyperlegible",sans-serif;color:var(--soft);margin-top:4px}
+.ent .sk{margin-top:8px;gap:4px}
+.done{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.done span{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:6px 12px;font-size:15px}.done b{font-family:Outfit,sans-serif;color:var(--c);margin-right:6px}
+.note{font-size:13px;color:var(--soft);margin:36px 0 28px}
+[hidden]{display:none!important}
+@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}.ent{grid-template-columns:minmax(0,1fr);gap:4px}}
+</style>
+</head>
+<body>
+
+<!-- Page 1: pick your class -->
+<div id="home" class="home">
+  <header class="hero"><div class="wrap">
+    <span class="tag">Maths · 2027 · Mr. Bussedi</span>
+    <h1>Lessons taught</h1>
+    <p>Choose your class to see every lesson we've had so far, newest first.</p>
+  </div></header>
+  <div class="band"><div class="wrap">
+    <nav class="pick" id="pick" aria-label="Choose your class"></nav>
+    <p class="hint">Tip: once you've opened your class, bookmark that page so it opens straight away next time.</p>
+  </div></div>
+</div>
+
+<!-- Page 2: one class -->
+<div id="page" hidden>
+  <header class="hero"><div class="wrap">
+    <a class="back" href="#" id="back">Change class</a>
+    <span class="tag" id="ptag"></span>
+    <h1>Lesson log</h1>
+    <p>Every lesson we've had, newest first. A lesson appears here once Mr. Bussedi has confirmed what was taught, usually the same afternoon.</p>
+  </div></header>
+  <div class="band"><div class="wrap">
+    <div class="top"><section class="card" id="last"></section><section class="card" id="prog"></section></div>
+    <section class="sec"><h2>All lessons</h2><div class="filters" id="filters"></div><div id="log"></div></section>
+    <section class="sec"><h2>Topics finished</h2><div class="done" id="done"></div></section>
+    <p class="note">Missing a lesson you were taught? It can take until the end of the day to appear.</p>
+  </div></div>
+</div>
+
+<script>
+/* ---- Classes: one Google Sheet each. To add or rename a class, edit this list. ---- */
+const CLASSES=[
+ {id:"7A", year:"Year 7",       c:"#0e8486",c2:"#0b5f61",sheet:"1z_KKAlqXIyepXylQ3P9UioA3g5fui3o1WI_BqdMZywY",gid:"738047053"},
+ {id:"8D", year:"Year 8",       c:"#2f6fd0",c2:"#1f4f9a",sheet:"1mmLX2cqEUVXYtwcTovMUf7tRqtuBLffeLr3B6rbDszk",gid:"738047053"},
+ {id:"9A", year:"Year 9",       c:"#7a4fc9",c2:"#56339a",sheet:"119Xp2mJiKBEzSqPh9AtJ_LNNk1_iXcaL8qMu220Ykls",gid:"738047053"},
+ {id:"11D",year:"Year 11 IGCSE",c:"#c24a3a",c2:"#8f3125",sheet:"1MPzp4wN-sl3EwqA4d1rlBd-jnB5pargUsPEfEH2pNkU",gid:"738047053"},
+ {id:"12B",year:"Year 12 AI SL",c:"#2e8a4f",c2:"#1f6237",sheet:"1ec53djV0wU5BhQwIdXcibLK_M2N12zKUlEQ0YnSSbvo",gid:"738047053"}
+];
+
+const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[m]);
+const pd=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmt=d=>`${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`;
+const $=id=>document.getElementById(id);
+const skills=l=>`<ul class="sk">${l.s.map(([c,n])=>`<li><b class="${esc(c[0])}">${esc(c)}</b><span>${esc(n)}</span></li>`).join("")}</ul>`;
+
+/* ---- Class picker ---- */
+$("pick").innerHTML=CLASSES.map(k=>`<a class="cls" href="#${k.id}" style="--cc:${k.c}"><b>${k.id}</b><span>${k.year} Maths</span></a>`).join("");
+
+/* ---- Routing: #7A, #8D … opens that class; nothing opens the picker ---- */
+let current=null;
+function route(){
+ const id=decodeURIComponent(location.hash.slice(1)).toUpperCase(),k=CLASSES.find(x=>x.id===id);
+ if(!k){current=null;$("home").hidden=false;$("page").hidden=true;document.title="Maths lessons taught 2027 | Mr. Bussedi";window.scrollTo(0,0);return}
+ current=k;$("home").hidden=true;$("page").hidden=false;
+ document.body.style.setProperty("--c",k.c);document.body.style.setProperty("--c2",k.c2);
+ $("ptag").textContent=`${k.id} · ${k.year} Maths`;document.title=`${k.id} Maths lessons | Mr. Bussedi`;
+ $("last").innerHTML='<div class="k">Lesson log</div><h2>Loading lessons…</h2>';$("prog").style.display="";$("prog").innerHTML="";
+ $("filters").innerHTML="";$("log").innerHTML="";$("done").innerHTML="";window.scrollTo(0,0);
+ load(k);
+}
+$("back").addEventListener("click",e=>{e.preventDefault();history.pushState("",document.title,location.pathname+location.search);route()});
+window.addEventListener("hashchange",route);
+
+/* ---- Draw one class ---- */
+function render(LESSONS){
+const D=LESSONS.slice().sort((a,b)=>a.d<b.d?-1:1),L=D.slice().reverse(),f=L[0];
+if(!f){$("last").innerHTML='<div class="k">Last lesson</div><h2>No lessons yet</h2><p class="sub">The first lesson will show here once it has been taught.</p>';$("prog").style.display="none"}
+else{
+const sub=l=>l.cont?"Finishing the last lesson's work":`Lesson ${l.i} of ${l.n}`;
+$("last").innerHTML=`<div class="k">Last lesson · ${fmt(pd(f.d))}</div><h2>Topic ${esc(f.t)}: ${esc(f.tn)}</h2><div class="sub">${sub(f)}</div>${skills(f)}
+<p class="tip">Missed it? Go through the lesson slides, then do the booklet practice for ${f.s.map(x=>esc(x[0])).join(", ")}. Bring your questions to the next lesson.</p>`;
+const cur=D.filter(l=>l.t===f.t&&!l.cont),n=(cur[0]||f).n||cur.length,got=cur.length;
+$("prog").style.display="";
+$("prog").innerHTML=`<div class="k">This topic so far</div><h3 style="margin-top:6px">Topic ${esc(f.t)}: ${esc(f.tn)}</h3><div class="big">${got} of ${n}</div><div class="sub">lessons taught</div><div class="dots">${Array.from({length:n},(_,i)=>`<i class="${i<got?"on":""}"></i>`).join("")}</div><div class="key"><span><b></b>A: core skills</span><span><b class="B"></b>B: stretch skills</span></div>`;
+}
+const topics=[];D.forEach(l=>{if(!topics.includes(l.t))topics.push(l.t)});
+let sel="all";
+function drawFilters(){$("filters").innerHTML=topics.length?[["all","All topics"],...topics.slice().reverse().map(t=>[t,"Topic "+t])].map(([v,lab])=>`<button type="button" data-t="${esc(v)}" aria-pressed="${sel===v}">${esc(lab)}</button>`).join(""):""}
+function drawLog(){let w="";const rows=L.slice(f?1:0).filter(l=>sel==="all"||l.t===sel);
+ $("log").innerHTML=rows.map(l=>{const d=pd(l.d),m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));const wk=fmt(m);const h=wk!==w?`<p class="wk">Week of ${wk}</p>`:"";w=wk;
+ return `${h}<div class="ent"><div class="dt">${fmt(d)}<small>${l.cont?"Catch-up":"Lesson "+l.i+" of "+l.n}</small></div><div><h3>Topic ${esc(l.t)}: ${esc(l.tn)}</h3>${skills(l)}</div></div>`}).join("")||'<p class="sub">Nothing here yet.</p>'}
+$("filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;sel=b.dataset.t;drawFilters();drawLog()};
+drawFilters();drawLog();
+$("done").innerHTML=topics.filter(t=>!f||t!==f.t).map(t=>{const x=D.find(l=>l.t===t);return `<span><b>T${esc(t)}</b>${esc(x.tn)}</span>`}).join("")||`<span>None yet</span>`;
+}
+
+/* ---- Read a class Sheet (columns: Date, Topic, Topic name, Lesson, Lessons in topic, Catch-up, Skill, Skill description) ---- */
+function cellDate(c){if(!c||c.v==null)return null;const v=String(c.v);let m=v.match(/^Date\((\d+),(\d+),(\d+)/);if(m)return `${m[1]}-${String(+m[2]+1).padStart(2,"0")}-${m[3].padStart(2,"0")}`;m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:null}
+function cellText(c){return c&&c.v!=null?String(c.v).trim():""}
+function toLessons(rows){const out=[],key={};
+ rows.forEach(r=>{const c=r.c||[],d=cellDate(c[0]),code=cellText(c[6]);if(!d||!code)return;
+  const t=cellText(c[1]).replace(/^T/i,""),k=d+"|"+t;
+  if(!key[k]){key[k]={d,t,tn:cellText(c[2]),i:+cellText(c[3])||null,n:+cellText(c[4])||null,cont:/^y/i.test(cellText(c[5])),s:[]};out.push(key[k])}
+  key[k].s.push([code,cellText(c[7])])});
+ return out}
+function todayRio(){if(window.PREVIEW_TODAY)return window.PREVIEW_TODAY;try{return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}catch(e){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}}
+function fail(k){if(current!==k)return;$("last").innerHTML='<div class="k">Lesson log</div><h2>The lessons could not load</h2><p class="sub">Please refresh the page in a minute. If it still doesn\'t work, let Mr. Bussedi know.</p>';$("prog").style.display="none"}
+function show(k,rows){if(current!==k)return;const today=todayRio();render(toLessons(rows).filter(l=>l.d<=today))}
+
+let seq=0;
+function load(k){
+ if(window.PREVIEW_DATA){show(k,window.PREVIEW_DATA[k.id]||[]);return}
+ const cb="lessonLog"+(++seq),timer=setTimeout(()=>{fail(k);delete window[cb]},12000);
+ window[cb]=res=>{clearTimeout(timer);delete window[cb];if(!res||res.status==="error"){fail(k);return}show(k,res.table.rows||[])};
+ const js=document.createElement("script");
+ js.src=`https://docs.google.com/spreadsheets/d/${k.sheet}/gviz/tq?gid=${k.gid}&headers=1&tqx=${encodeURIComponent("out:json;responseHandler:"+cb)}&_=${Date.now()}`;
+ js.onerror=()=>{clearTimeout(timer);fail(k)};
+ document.head.appendChild(js);
+}
+route();
+</script>
+</body>
+</html>
