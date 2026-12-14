@@ -547,7 +547,7 @@ function planFromRows(c,rows){
 function applyPlan(P){if(!P||typeof P!=="object")return false;let any=false;
  C.forEach(c=>{const rows=P[c.cls];if(!Array.isArray(rows)||!rows.length)return;
   try{const pl=planFromRows(c,rows);const L=pl.filter(x=>x.k==="L");if(!L.length)return;
-   c.plan=pl;c.planSrc="sheet";c.src=rows.map(r=>[0,1,2,3,4].map(i=>String(r[i]==null?"":r[i])));c.st=Object.assign({},c.st0,{total:L.length,last:L[L.length-1].d,flex:pl.filter(x=>x.k==="F").length,rev:pl.filter(x=>x.k==="R").length});any=true}catch(e){}});
+   c.plan=pl;c.planSrc="sheet";c.src=rows.map(r=>[0,1,2,3,4].map(i=>String(r[i]==null?"":r[i]).trim()));while(c.src.length&&!c.src[c.src.length-1].some(Boolean))c.src.pop();c.st=Object.assign({},c.st0,{total:L.length,last:L[L.length-1].d,flex:pl.filter(x=>x.k==="F").length,rev:pl.filter(x=>x.k==="R").length});any=true}catch(e){}});
  return any}
 try{applyPlan(JSON.parse(localStorage.getItem(PKEY)||"null"))}catch(e){}
 function missingSkills(c){const have=new Set();c.plan.forEach(p=>{if(p.k==="L")(p.s||[]).forEach(s=>have.add(p.t+":"+s))});
