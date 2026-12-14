@@ -270,6 +270,7 @@ const save=()=>{try{localStorage.setItem(KEY+(PRET?"-test":""),JSON.stringify(CK
  keys.forEach(k=>{const v=CK[k]?ser(CK[k]):null;if(v===(LAST[k]===undefined?null:LAST[k]))return;
   if(v===null)delete LAST[k];else LAST[k]=v;setSync("wait");
   queue(k,()=>api({action:"save",key:k,value:v===null?null:JSON.parse(v)}))})};
+const spl=(t,s)=>{const m=String(s).match(/^(\w+):(.+)$/);return m?[m[1],m[2]]:[String(t),String(s)]};
 const skt=(c,t,s)=>{const T=c.T[t];return T?((T[s[0]]||[])[+s.slice(1)-1]||""):""};
 let sel=null;
 let SCHOOL=null;
@@ -287,16 +288,16 @@ function compute(c){c.by={};c.byDate={};c.view={};c.ins={};c.extra={};c.offd={};
  slots.forEach((sl,i)=>{const d=sl.d,fz=CK[c.cls+"|"+d]&&CK[c.cls+"|"+d].lz;
   if(fz){const cu=seq[i],same=cu&&cu.k==="L"&&String(cu.t)===fz.t&&!!cu.cu===!!fz.cu&&JSON.stringify(cu.s||[])===JSON.stringify(fz.s);
    if(!same)seq.splice(i,0,Object.assign({k:"L",od:d},fz));else seq[i]=Object.assign({},cu,fz,{k:"L",od:cu.od})}
-  if(!fz)while(pend.length&&seq[i]&&seq[i].k==="L"&&!seq[i].cu){const q=seq[i],s0=(q.s||[]).filter(x=>{const j=pend.indexOf(q.t+":"+x);if(j>=0){pend.splice(j,1);return false}return true});
+  if(!fz)while(pend.length&&seq[i]&&seq[i].k==="L"&&!seq[i].cu){const q=seq[i],s0=(q.s||[]).filter(x=>{const j=pend.indexOf(spl(q.t,x).join(":"));if(j>=0){pend.splice(j,1);return false}return true});
    if(s0.length===(q.s||[]).length)break;if(s0.length){seq[i]=Object.assign({},q,{s:s0});break}seq.splice(i,1);gained++}
   const it=Object.assign(seq[i]?Object.assign({},seq[i]):{k:"F",od:sl.date},{d,date:sl.date,p:sl.p});
   (c.byDate[sl.date]=c.byDate[sl.date]||[]).push(d);
-  c.by[d]=it;const items=it.k==="L"?(it.s||[]).map(s=>({t:it.t,s,m:it.cu?1:0,sc:(it.stf||[]).includes(s)||cont.delete(it.t+":"+s)?1:0})):[];c.view[d]=items;
+  c.by[d]=it;const items=it.k==="L"?(it.s||[]).map(s0=>{const[t1,s]=spl(it.t,s0);return{t:t1,s,m:it.cu?1:0,sc:(it.stf||[]).includes(s0)||cont.delete(t1+":"+s)?1:0}}):[];c.view[d]=items;
   const ck=CK[c.cls+"|"+d];
   if(ck&&ck.extra&&ck.extra.length){c.extra[d]=ck.extra.map(k=>{const[t,s]=k.split(":");return{t,s}});ck.extra.forEach(k=>{if(!(ck.xs||[]).includes(k))pend.push(k);else cont.add(k)})}
   if(ck&&ck.a==="off"&&it.k==="L"){seq.splice(i+1,0,Object.assign({},seq[i]));lost++;c.offd[d]=ck.note||"";c.ins[d]=slots[i+1]?slots[i+1].d:null}
   else if(ck&&items.length&&ck.a!=="all"){const left=ck.a==="none"?items:items.filter(x=>!(ck.done||[]).includes(x.t+":"+x.s));
-   if(left.length){seq.splice(i+1,0,{k:"L",t:it.t,i:it.i,n:it.n,s:left.map(x=>x.s),stf:left.filter(x=>(ck.st||[]).includes(x.t+":"+x.s)).map(x=>x.s),cu:1,od:d});added++;c.ins[d]=slots[i+1]?slots[i+1].d:null}}});
+   if(left.length){seq.splice(i+1,0,{k:"L",t:it.t,i:it.i,n:it.n,s:left.map(x=>x.t===String(it.t)?x.s:x.t+":"+x.s),stf:left.filter(x=>(ck.st||[]).includes(x.t+":"+x.s)).map(x=>x.t===String(it.t)?x.s:x.t+":"+x.s),cu:1,od:d});added++;c.ins[d]=slots[i+1]?slots[i+1].d:null}}});
  c.rows=slots.map(r=>c.by[r.d]);
  c.tc={};c.tp={};c.rows.forEach(r=>{if(r.k!=="L"||c.offd[r.d]!==undefined)return;c.tc[r.t]=(c.tc[r.t]||0)+1;r.tn=c.tc[r.t]});c.plan.forEach(r=>{if(r.k==="L")c.tp[r.t]=r.n});
  seq.slice(slots.length).forEach(r=>{if(r.k==="L")c.tc[r.t]=(c.tc[r.t]||0)+1});
@@ -311,7 +312,7 @@ function partUI(c,r,ck){const items=c.view[r.d]||[];if(!ck||ck.a!=="part")return
  return `<div class="sks">${items.map(x=>{const id=x.t+":"+x.s,v=(ck.done||[]).includes(id)?"f":(ck.st||[]).includes(id)?"s":"n";
   return `<div class="skr"><b>${esc(lab(x,r))}</b><div class="opts">${[["f","Finished"],["s","Started, not finished"],["n","Not started"]].map(([q,t])=>`<button type="button" data-skc="${esc(c.cls)}" data-skd="${r.d}" data-sk="${esc(id)}" data-sst="${q}" aria-pressed="${v===q}">${t}</button>`).join("")}</div></div>`}).join("")}</div>`}
 function extraUI(c,r,ck){if(!ck)return"";const ex=ck.extra||[],have=new Set((c.view[r.d]||[]).map(x=>x.t+":"+x.s).concat(ex)),up=[];
- c.rows.forEach(x=>{if(x.d<=r.d||x.k!=="L")return;(x.s||[]).forEach(s=>{const k=x.t+":"+s;if(!have.has(k)&&!up.includes(k)&&up.length<12)up.push(k)})});
+ c.rows.forEach(x=>{if(x.d<=r.d||x.k!=="L")return;(x.s||[]).forEach(s=>{const k=spl(x.t,s).join(":");if(!have.has(k)&&!up.includes(k)&&up.length<12)up.push(k)})});
  return `<div class="xadd">${ex.map(k=>{const[t,s]=k.split(":");const sv=(ck.xs||[]).includes(k);return `<div class="xs"><span>+ T${esc(t)} ${esc(s)}</span> <span class="sub">${esc(skt(c,t,s))}</span><div class="opts"><button type="button" data-xst="f" data-xk="${esc(k)}" data-xc="${esc(c.cls)}" data-xd="${r.d}" aria-pressed="${!sv}">Finished</button><button type="button" data-xst="s" data-xk="${esc(k)}" data-xc="${esc(c.cls)}" data-xd="${r.d}" aria-pressed="${sv}">Started, not finished</button><button type="button" data-xrm="${esc(k)}" data-xc="${esc(c.cls)}" data-xd="${r.d}" aria-label="Remove ${esc(s)}">Remove</button></div></div>`}).join("")}
  ${up.length?`<select data-xadd="1" data-xc="${esc(c.cls)}" data-xd="${r.d}" aria-label="Add a skill you also taught"><option value="">+ Add a skill you also taught (this topic or the next)…</option>${up.map(k=>{const[t,s]=k.split(":");return `<option value="${esc(k)}">T${esc(t)} ${esc(s)}: ${esc(skt(c,t,s).slice(0,70))}</option>`}).join("")}</select>`:""}</div>`}
 const lab=(x,r)=>(x.t!==r.t||r.k!=="L"?"T"+x.t+" ":"")+x.s;
@@ -332,7 +333,7 @@ function drawGrid(){const g=$("grid");g.style.gridTemplateColumns=`3.4em repeat(
  g.innerHTML=h}
 
 function card(c,r){const items=c.view[r.d]||[],ck=CK[c.cls+"|"+r.d],T=c.T[r.t]||{};
- const codes=items.map(x=>x.m?`<i>↻${esc(lab(x,r))}</i>`:esc(x.s)).concat((c.extra[r.d]||[]).map(x=>`<i class="ad">+${esc(lab(x,r))}</i>`)).join(" ")||(r.lab?esc(r.lab):"");
+ const codes=items.map(x=>x.m?`<i>↻${esc(lab(x,r))}</i>`:esc(lab(x,r))).concat((c.extra[r.d]||[]).map(x=>`<i class="ad">+${esc(lab(x,r))}</i>`)).join(" ")||(r.lab?esc(r.lab):"");
  const st=ck?(ck.a==="off"?(ck.note||"Didn't happen"):{all:"✓ Taught",part:"Part taught",none:"Not taught"}[ck.a]):((items.length||r.lab)&&r.d<TK?"Not confirmed":"");
  const isSel=sel&&sel.c===c.cls&&sel.d===r.d;
  return `<button type="button" class="card${r.k==="F"?" fx":r.k==="R"?" rv":""}${isSel?" sel":""}${r.date===TK?" now":""}" style="--h:${c.h}" data-c="${esc(c.cls)}" data-d="${r.d}">
@@ -536,7 +537,7 @@ function planFromRows(c,rows){
   if(!ty&&!t)return;
   if(ty.startsWith("flex")){items.push({k:"F",pr:ix});return}
   if(ty.indexOf("revision")>=0&&!t){const it={k:"R",pr:ix};if(r[4])it.note=String(r[4]);items.push(it);return}
-  const s=String(r[2]||"").split(/[,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  const s=String(r[2]||"").split(/[,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).map(x=>{const m=x.match(/^T?([0-9A-Z]+?)\s*[: ]\s*([AB]\d+)$/);return m?(m[1]===t?m[2]:m[1]+":"+m[2]):x});
   const it={k:"L",t,s,pr:ix};if(ty==="event")it.ev=1;if(r[3])it.lab=String(r[3]).trim();if(r[4])it.note=String(r[4]).trim();
   if(!it.ev)tot[t]=(tot[t]||0)+1;items.push(it)});
  items.forEach(it=>{if(it.k==="L"&&!it.ev){cnt[it.t]=(cnt[it.t]||0)+1;it.i=cnt[it.t];it.n=tot[it.t]}});
@@ -550,7 +551,7 @@ function applyPlan(P){if(!P||typeof P!=="object")return false;let any=false;
    c.plan=pl;c.planSrc="sheet";c.src=rows.map(r=>[0,1,2,3,4].map(i=>String(r[i]==null?"":r[i]).trim()));while(c.src.length&&!c.src[c.src.length-1].some(Boolean))c.src.pop();c.st=Object.assign({},c.st0,{total:L.length,last:L[L.length-1].d,flex:pl.filter(x=>x.k==="F").length,rev:pl.filter(x=>x.k==="R").length});any=true}catch(e){}});
  return any}
 try{applyPlan(JSON.parse(localStorage.getItem(PKEY)||"null"))}catch(e){}
-function missingSkills(c){const have=new Set();c.plan.forEach(p=>{if(p.k==="L")(p.s||[]).forEach(s=>have.add(p.t+":"+s))});
+function missingSkills(c){const have=new Set();c.plan.forEach(p=>{if(p.k==="L")(p.s||[]).forEach(s=>have.add(spl(p.t,s).join(":")))});
  const m=[];Object.keys(c.T).forEach(t=>{const T=c.T[t]||{};["A","B"].forEach(P=>(T[P]||[]).forEach((x,ix)=>{if(!have.has(t+":"+P+(ix+1)))m.push("T"+t+" "+P+(ix+1))}))});return m}
 /* live dates back to the sheet: where each planned lesson is now, and whether it was taught */
 let psTimer=null;const PSLAST={};
@@ -598,28 +599,37 @@ function cellYP(c,d,wi){const k=iso(d),ids=c.byDate[k]||[],rs=ids.map(id=>c.by[i
   return `<button type="button" class="cl ${k2}${cl}" style="--h:${r.k==="R"?38:hueT(c,r.t)}" data-ypw="${wi}" title="${WDN[d.getDay()]} ${fmt(d)}${esc(why)}" aria-label="${WDN[d.getDay()]} ${fmt(d)}${esc(why)}"></button>`}
  if(c.offBy[k])return `<span class="cl yx${cl}" title="${WDN[d.getDay()]} ${fmt(d)} · ${esc(c.offBy[k])}"></span>`;
  return `<span class="cl ye"></span>`}
-function lessonCard(c,r,L){const T=c.T[r.t]||{},h=hueT(c,r.t),j=r.pr,ed=OWNER===true&&j!=null&&!r.cu&&r.date>=TK&&c.offd[r.d]===undefined,rows=c.src||[];
+const tix=(c,t)=>Object.keys(c.T).indexOf(String(t));
+const keysOf=r=>sk(r).map(x=>{const m=x.match(/^T?([0-9A-Z]+?)\s*[: ]\s*([AB]\d+)$/);return m?m[1]+":"+m[2]:String(r[1])+":"+x});
+function setKeys(c,r,keys){keys=[...new Set(keys)].sort((x,y)=>{const[a,p]=x.split(":"),[b,q]=y.split(":");return tix(c,a)-tix(c,b)||(p[0]===q[0]?(+p.slice(1))-(+q.slice(1)):p<q?-1:1)});
+ if(keys.length)r[1]=keys[0].split(":")[0];r[2]=keys.map(k=>{const[t,x]=k.split(":");return t===String(r[1])?x:`T${t} ${x}`}).join(", ")}
+const isEv=r=>String((r||[])[0]).toLowerCase()==="event";
+const isTeach=r=>isLes(r)&&!isEv(r)&&!!r[1];
+const nbr=(rows,j,dir)=>{for(let i=j+dir;i>=0&&i<rows.length;i+=dir)if(isTeach(rows[i]))return i;return -1};
+const kLab=(r,t,x)=>String(t)!==String(r.t)?`T${t} ${x}`:x;
+function lessonCard(c,r,L){const h=hueT(c,r.t),j=r.pr,ed=OWNER===true&&j!=null&&!r.cu&&r.date>=TK&&c.offd[r.d]===undefined,rows=c.src||[];
  if(c.offd[r.d]!==undefined)return `<div class="ls off" style="--h:${h}"><b>No lesson: ${esc(c.offd[r.d]||"event")}</b><div class="tp">Recorded in the end-of-day check. The planned lesson moved to the next one.</div></div>`;
  if(r.k==="F"){let tools="";
   if(OWNER===true&&r.date>=TK){const pi=j!=null?"r"+j:"p"+c.plan.findIndex(p=>p.d===r.od&&p.k==="F"&&p.pr==null);
    tools=`<div class="tools"><span class="tp" style="align-self:center">Use it for:</span>${["Revision","Quiz","Event"].map(x=>`<button type="button" data-ya="flex" data-y="${pi}" data-v="${x}">${x}</button>`).join("")}</div>`}
   return `<div class="ls fx"><b>Flex lesson</b><div class="tp">Spare: used up when lessons run over.</div>${tools}</div>`}
  if(r.k==="R")return `<div class="ls" style="--h:38"><b>IGCSE revision</b>${r.note?`<div class="tp">${esc(r.note)}</div>`:""}</div>`;
- const S=r.s||[];
- const prevSame=ed&&rows.slice(0,j).map((x,i)=>[x,i]).reverse().find(([x,i])=>isLes(x)&&x[1]===String(r.t)&&String(x[0]).toLowerCase()!=="event");
- const prevOk=prevSame&&!L.has(prevSame[1]);
- const nx=ed?rows[j+1]:null,nxOk=nx&&isLes(nx)&&nx[1]===String(r.t)&&String(nx[0]).toLowerCase()!=="event"&&!L.has(j+1);
- const cand=Object.keys(T).length?["A","B"].flatMap(P=>(T[P]||[]).map((x,i)=>P+(i+1))).filter(x=>!S.includes(x)):[];
- const miss=new Set(missingSkills(c).filter(x=>x.startsWith("T"+r.t+" ")).map(x=>x.split(" ")[1]));
- const kind=String((rows[j]||[])[0]||"").toLowerCase()==="event"?"Event":"";
- return `<div class="ls" style="--h:${h}"><span class="chip" style="--h:${h}">T${esc(r.t)}</span><b>${kind?esc(r.lab||"Event")+" (no lesson)":esc(T.title||"")}</b>
- <div class="tp">${kind?`Topic ${esc(r.t)} carries on next lesson`:`Lesson ${r.i} of ${r.n}${r.lab?" · "+esc(r.lab):""}${r.cu?" · catch-up from the end-of-day check":""}`}</div>
- ${S.length?`<ul>${S.map(x=>`<li><b>${esc(x)}</b><span>${esc(skt(c,r.t,x))}</span>${ed?`<span class="mv"><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(x)}" data-v="-1" ${prevOk?"":"disabled"} title="Teach it in the lesson before" aria-label="Move ${esc(x)} to the lesson before">◂</button><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(x)}" data-v="1" title="Teach it in the next lesson" aria-label="Move ${esc(x)} to the next lesson">▸</button></span>`:""}</li>`).join("")}</ul>`:""}
+ const S=(r.s||[]).map(x=>spl(r.t,x)),tops=[...new Set([String(r.t)].concat(S.map(x=>x[0])))];
+ const kind=isEv(rows[j])?"Event":"";
+ const pv=ed?nbr(rows,j,-1):-1,nx=ed?nbr(rows,j,1):-1,prevOk=pv>=0&&!L.has(pv),nxOk=nx>=0&&!L.has(nx),nxT=nxOk?String(rows[nx][1]):"";
+ const nxFirst=nxOk?keysOf(rows[nx])[0]:"",nxNew=nxOk&&nxT!==String(r.t)&&nxFirst;
+ const ti=tix(c,r.t),nextT=Object.keys(c.T)[ti+1],have=new Set(S.map(x=>x[0]+":"+x[1]));
+ const cand=[String(r.t)].concat(nextT?[nextT]:[]).flatMap(t=>["A","B"].flatMap(P=>((c.T[t]||{})[P]||[]).map((x,i)=>t+":"+P+(i+1)))).filter(k=>!have.has(k));
+ const miss=new Set(missingSkills(c));
+ return `<div class="ls" style="--h:${h}">${tops.map(t=>`<span class="chip" style="--h:${hueT(c,t)}">T${esc(t)}</span>`).join("")}<b>${kind?esc(r.lab||"Event")+" (no lesson)":esc(tops.map(t=>(c.T[t]||{}).title||"").join(" → "))}</b>
+ <div class="tp">${kind?`Topic ${esc(r.t)} carries on next lesson`:`Lesson ${r.i} of ${r.n}${tops.length>1?` · ends T${esc(r.t)} and starts T${esc(tops.slice(1).join(", T"))}`:""}${r.lab?" · "+esc(r.lab):""}${r.cu?" · catch-up from the end-of-day check":""}`}</div>
+ ${S.length?`<ul>${S.map(([t,x])=>`<li><b>${esc(kLab(r,t,x))}</b><span>${esc(skt(c,t,x))}</span>${ed?`<span class="mv"><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(t+":"+x)}" data-v="-1" ${prevOk?"":"disabled"} title="Teach it in the lesson before" aria-label="Move ${esc(x)} to the lesson before">◂</button><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(t+":"+x)}" data-v="1" title="Teach it in the next lesson" aria-label="Move ${esc(x)} to the next lesson">▸</button></span>`:""}</li>`).join("")}</ul>`:""}
  ${ed?`<div class="tools">
-  ${kind?"":`<button type="button" data-ya="comb" data-y="${j}" ${nxOk?"":"disabled"} title="${nxOk?"Pull the next lesson into this one: everything after moves earlier":"The next lesson is a different topic"}">Faster: join with next lesson</button>
+  ${kind?"":`<button type="button" data-ya="comb" data-y="${j}" ${nxOk?"":"disabled"} title="Pull the next lesson into this one: everything after moves earlier">Faster: join with next lesson</button>
+  ${nxNew?`<button type="button" data-ya="pull" data-y="${j}" title="Brings ${esc(nxFirst.replace(":"," "))} into this lesson">Start T${esc(nxT)} in this lesson</button>`:""}
   <button type="button" data-ya="split" data-y="${j}" title="Add a lesson: everything after moves later">Slower: split into 2 lessons</button>`}
   ${!S.length?`<button type="button" data-ya="del" data-y="${j}" title="Everything after moves earlier">Remove ${kind?"event":"lesson"}</button>`:""}
-  ${cand.length&&!kind?`<select data-ya="add" data-y="${j}" aria-label="Add a skill to this lesson"><option value="">+ Add a skill…</option>${cand.map(x=>`<option value="${x}">${miss.has(x)?"⚠ ":""}${x}: ${esc(skt(c,r.t,x).slice(0,60))}</option>`).join("")}</select>`:""}
+  ${cand.length&&!kind?`<select data-ya="add" data-y="${j}" aria-label="Add a skill to this lesson"><option value="">+ Add a skill…</option>${cand.map(k=>{const[t,x]=k.split(":");return `<option value="${esc(k)}">${miss.has("T"+t+" "+x)?"⚠ ":""}T${esc(t)} ${x}: ${esc(skt(c,t,x).slice(0,60))}</option>`}).join("")}</select>`:""}
   <select data-ya="ins" data-y="${j}" aria-label="Insert before this lesson"><option value="">+ Before this lesson…</option><option value="Event">Event, no lesson (trip, assembly…)</option><option value="Revision">Revision lesson</option><option value="Quiz">Quiz</option><option value="IB exam practice">IB exam practice</option></select>
  </div>
  <label class="lbl">${kind?"Event":"Label"} <input type="text" maxlength="60" data-ya="lab" data-y="${j}" value="${esc(r.lab||"")}" placeholder="${kind?"e.g. School trip":"e.g. Topic quiz (students see this)"}"></label>`:""}
@@ -650,20 +660,19 @@ function ypAct(a,el){const c=C[ypc],rows=(c.src||[]).map(r=>r.slice()),y=el.data
   if(y[0]==="r")at=+y.slice(1);else{const pi=+y.slice(1);while(rows.length<pi)rows.push(["Flex","","","",""]);at=rows.length;rows.push(["Flex","","","",""])}
   let t="";for(let i=at-1;i>=0;i--)if(isLes(rows[i])&&rows[i][1]){t=rows[i][1];break}
   rows[at]=[v==="Event"?"Event":"Lesson",t,"",v==="Event"?"Event":v,""];commit(c,rows,`Flex lesson turned into ${v.toLowerCase()==="event"?"an event":"a "+v.toLowerCase()} lesson. Rename it in its label box.`);return}
- const r=rows[j];if(!r)return;const S=sk(r);
- if(a==="comb"){const n=rows[j+1];r[2]=skSort([...new Set(S.concat(sk(n)))]).join(", ");if(!r[3]&&n[3])r[3]=n[3];rows.splice(j+1,1);commit(c,rows,"Joined: every lesson after this one moved one lesson earlier.");return}
- if(a==="split"){let a1=S,b1=S;if(S.length>=2){const h=Math.ceil(S.length/2);a1=S.slice(0,h);b1=S.slice(h)}
-  r[2]=a1.join(", ");rows.splice(j+1,0,["Lesson",r[1],b1.join(", "),S.length<2?"Continued":"",""]);commit(c,rows,"Split: a lesson was added, and every lesson after it moved one lesson later.");return}
+ const r=rows[j];if(!r)return;const K=keysOf(r),nm=k=>k.replace(":"," ").replace(/^/,"T");
+ const drop=(i,m)=>{if(i>=0&&rows[i]&&!sk(rows[i]).length&&!rows[i][3]){rows.splice(i,1);return m}return ""};
+ if(a==="comb"){const k=nbr(rows,j,1);if(k<0)return;setKeys(c,r,K.concat(keysOf(rows[k])));if(!r[3]&&rows[k][3])r[3]=rows[k][3];rows.splice(k,1);commit(c,rows,"Joined: every lesson after this one moved one lesson earlier.");return}
+ if(a==="pull"){const k=nbr(rows,j,1);if(k<0)return;const key=keysOf(rows[k])[0];setKeys(c,rows[k],keysOf(rows[k]).slice(1));setKeys(c,r,K.concat([key]));
+  commit(c,rows,`${nm(key)} now starts in this lesson.`+drop(k," Its old lesson was left empty, so it was removed and the lessons after it moved earlier."));return}
+ if(a==="split"){const nr=["Lesson",r[1],"","",""];if(K.length>=2){const h=Math.ceil(K.length/2);setKeys(c,r,K.slice(0,h));setKeys(c,nr,K.slice(h))}else{setKeys(c,nr,K);nr[3]="Continued"}
+  rows.splice(j+1,0,nr);commit(c,rows,"Split: a lesson was added, and every lesson after it moved one lesson later.");return}
  if(a==="del"){rows.splice(j,1);commit(c,rows,"Removed: every lesson after it moved one lesson earlier.");return}
- if(a==="mv"){const x=el.dataset.s,dir=+el.dataset.v;let k=-1;
-  for(let i=j+dir;i>=0&&i<rows.length;i+=dir)if(isLes(rows[i])&&rows[i][1]===r[1]&&String(rows[i][0]).toLowerCase()!=="event"){k=i;break}
-  if(k<0&&dir<0)return;
-  r[2]=S.filter(q=>q!==x).join(", ");
-  if(k<0){rows.splice(j+1,0,["Lesson",r[1],x,"",""]);k=j+1}else rows[k][2]=skSort([...new Set(sk(rows[k]).concat([x]))]).join(", ");
-  let m=`${x} moved to the ${dir<0?"lesson before":"next lesson"}.`;
-  if(!sk(r).length&&!r[3]){rows.splice(j,1);m+=" This lesson was left empty, so it was removed and the lessons after it moved earlier."}
-  commit(c,rows,m);return}
- if(a==="add"){const v=el.value;if(!v)return;r[2]=skSort([...new Set(S.concat([v]))]).join(", ");commit(c,rows,`${v} added to this lesson.`);return}
+ if(a==="mv"){const key=el.dataset.s,dir=+el.dataset.v;let k=nbr(rows,j,dir);if(k<0&&dir<0)return;
+  setKeys(c,r,K.filter(q=>q!==key));
+  if(k<0){const nr=["Lesson",r[1],"","",""];setKeys(c,nr,[key]);rows.splice(j+1,0,nr)}else setKeys(c,rows[k],keysOf(rows[k]).concat([key]));
+  commit(c,rows,`${nm(key)} moved to the ${dir<0?"lesson before":"next lesson"}.`+drop(j," This lesson was left empty, so it was removed and the lessons after it moved earlier."));return}
+ if(a==="add"){const v=el.value;if(!v)return;setKeys(c,r,K.concat([v]));commit(c,rows,`${nm(v)} added to this lesson.`);return}
  if(a==="ins"){const v=el.value;if(!v)return;rows.splice(j,0,[v==="Event"?"Event":"Lesson",r[1],"",v,""]);commit(c,rows,`${v==="Event"?"Event":v} added: this lesson and every lesson after it moved one lesson later.`);return}
  if(a==="lab"){r[3]=el.value.trim();commit(c,rows,"Label saved. Students see it once you confirm the lesson as taught.");return}}
 $("yp").addEventListener("click",e=>{const t=e.target;
