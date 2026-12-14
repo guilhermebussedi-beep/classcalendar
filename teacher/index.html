@@ -623,7 +623,7 @@ function lessonCard(c,r,L){const h=hueT(c,r.t),j=r.pr,ed=OWNER===true&&j!=null&&
  const miss=new Set(missingSkills(c));
  return `<div class="ls" style="--h:${h}">${tops.map(t=>`<span class="chip" style="--h:${hueT(c,t)}">T${esc(t)}</span>`).join("")}<b>${kind?esc(r.lab||"Event")+" (no lesson)":esc(tops.map(t=>(c.T[t]||{}).title||"").join(" → "))}</b>
  <div class="tp">${kind?`Topic ${esc(r.t)} carries on next lesson`:`Lesson ${r.i} of ${r.n}${tops.length>1?` · ends T${esc(r.t)} and starts T${esc(tops.slice(1).join(", T"))}`:""}${r.lab?" · "+esc(r.lab):""}${r.cu?" · catch-up from the end-of-day check":""}`}</div>
- ${S.length?`<ul>${S.map(([t,x])=>`<li><b>${esc(kLab(r,t,x))}</b><span>${esc(skt(c,t,x))}</span>${ed?`<span class="mv"><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(t+":"+x)}" data-v="-1" ${prevOk?"":"disabled"} title="Teach it in the lesson before" aria-label="Move ${esc(x)} to the lesson before">◂</button><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(t+":"+x)}" data-v="1" title="Teach it in the next lesson" aria-label="Move ${esc(x)} to the next lesson">▸</button></span>`:""}</li>`).join("")}</ul>`:""}
+ ${S.length?`<ul>${S.map(([t,x])=>`<li><b>${esc(kLab(r,t,x))}</b><span>${esc(skt(c,t,x))}</span>${ed?`<span class="mv"><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(t+":"+x)}" data-v="-1" ${prevOk?"":"disabled"} title="Teach it in the lesson before" aria-label="Move ${esc(x)} to the lesson before">◂</button><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(t+":"+x)}" data-v="1" title="Teach it in the next lesson" aria-label="Move ${esc(x)} to the next lesson">▸</button><button type="button" data-ya="rm" data-y="${j}" data-s="${esc(t+":"+x)}" title="Remove this skill from this lesson" aria-label="Remove ${esc(x)} from this lesson">✕</button></span>`:""}</li>`).join("")}</ul>`:""}
  ${ed?`<div class="tools">
   ${kind?"":`<button type="button" data-ya="comb" data-y="${j}" ${nxOk?"":"disabled"} title="Pull the next lesson into this one: everything after moves earlier">Faster: join with next lesson</button>
   ${nxNew?`<button type="button" data-ya="pull" data-y="${j}" title="Brings ${esc(nxFirst.replace(":"," "))} into this lesson">Start T${esc(nxT)} in this lesson</button>`:""}
@@ -672,6 +672,9 @@ function ypAct(a,el){const c=C[ypc],rows=(c.src||[]).map(r=>r.slice()),y=el.data
   setKeys(c,r,K.filter(q=>q!==key));
   if(k<0){const nr=["Lesson",r[1],"","",""];setKeys(c,nr,[key]);rows.splice(j+1,0,nr)}else setKeys(c,rows[k],keysOf(rows[k]).concat([key]));
   commit(c,rows,`${nm(key)} moved to the ${dir<0?"lesson before":"next lesson"}.`+drop(j," This lesson was left empty, so it was removed and the lessons after it moved earlier."));return}
+ if(a==="rm"){const key=el.dataset.s;setKeys(c,r,K.filter(q=>q!==key));
+  const still=rows.some((x,i)=>i!==j&&isTeach(x)&&keysOf(x).includes(key));
+  commit(c,rows,`${nm(key)} removed from this lesson.`+(still?" It is still planned in another lesson.":" It is no longer anywhere in the plan, so it shows as missing at the top until you add it to a lesson.")+drop(j," This lesson was left empty, so it was removed and the lessons after it moved earlier."));return}
  if(a==="add"){const v=el.value;if(!v)return;setKeys(c,r,K.concat([v]));commit(c,rows,`${nm(v)} added to this lesson.`);return}
  if(a==="ins"){const v=el.value;if(!v)return;rows.splice(j,0,[v==="Event"?"Event":"Lesson",r[1],"",v,""]);commit(c,rows,`${v==="Event"?"Event":v} added: this lesson and every lesson after it moved one lesson later.`);return}
  if(a==="lab"){r[3]=el.value.trim();commit(c,rows,"Label saved. Students see it once you confirm the lesson as taught.");return}}
