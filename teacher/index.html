@@ -150,7 +150,8 @@ table.tt{border-collapse:collapse;margin-top:8px}.tt th{font:500 14px Outfit,san
 <section class="band" style="padding-top:8px"><div class="wrap">
   <div class="main">
     <div>
-    <div class="vt" role="tablist"><button type="button" role="tab" id="v-per" aria-selected="true">Week by periods</button><button type="button" role="tab" id="v-mon" aria-selected="false">By month</button><button type="button" role="tab" id="v-year" aria-selected="false">Whole year</button></div>
+    <div class="vt" role="tablist"><button type="button" role="tab" id="v-per" aria-selected="true">Week by periods</button><button type="button" role="tab" id="v-mon" aria-selected="false">By month</button><button type="button" role="tab" id="v-year" aria-selected="false">Whole year</button><button type="button" role="tab" id="v-plan" aria-selected="false">Edit year plan</button></div>
+    <div id="yp" hidden></div>
     <div id="year" hidden></div>
     <div id="mon" hidden>
       <div class="bar"><button type="button" id="mp" aria-label="Previous month">‹ Prev</button><h2 id="ml"></h2><button type="button" id="mt">This month</button><button type="button" id="mn" aria-label="Next month">Next ›</button></div>
@@ -178,6 +179,50 @@ table.tt{border-collapse:collapse;margin-top:8px}.tt th{font:500 14px Outfit,san
 .track{height:10px;border-radius:5px;background:var(--rule);overflow:hidden}.track i{display:block;height:100%;background:hsl(var(--h) var(--S) var(--L))}
 .prow small{grid-column:2;color:var(--soft);font-size:13px}.prow small.lag{color:var(--pen);font-weight:700}
 .note{color:var(--soft);font-size:14px;padding-left:18px;max-width:62em}.note li{margin:4px 0}
+</style>
+
+<style>
+#yp .ypc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#yp .ypc button[aria-pressed=true]{background:hsl(var(--h) var(--S) var(--L));color:#fff;border-color:transparent}
+#yp .fnd{font:700 20px/1.2 Outfit,sans-serif;margin:4px 0 10px}
+#yp .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#yp .fig{border-top:2px solid var(--ink);padding-top:6px}#yp .fig b{display:block;font:700 26px/1.1 Outfit,sans-serif}#yp .fig span{font-size:13px;color:var(--soft)}
+#yp .fig.bad{border-color:var(--pen)}#yp .fig.bad b{color:var(--pen)}
+#yp .ys{overflow-x:auto;padding-bottom:6px}
+#yp .yr{display:grid;grid-template-rows:18px repeat(5,16px);grid-auto-flow:column;grid-auto-columns:16px;gap:3px;width:max-content}
+#yp .mo{font-size:12px;color:var(--soft);white-space:nowrap;width:0;overflow:visible}
+#yp .cl{border:0;padding:0;min-height:0;width:16px;height:16px;border-radius:4px;background:hsl(var(--h) var(--S) var(--L));cursor:pointer}
+#yp .cl.yf{background:var(--bg);box-shadow:inset 0 0 0 1.5px #999}
+#yp .cl.ylb{background:repeating-linear-gradient(135deg,hsl(var(--h) var(--S) var(--L)) 0 3px,var(--bg) 3px 5px)}
+#yp .cl.yx{background:repeating-linear-gradient(45deg,var(--rule) 0 3px,transparent 3px 6px);cursor:default}
+#yp .cl.yev{background:repeating-linear-gradient(45deg,var(--pen) 0 2px,transparent 2px 5px)}
+#yp .cl.ye{background:none;cursor:default}
+#yp .cl.ypa{opacity:.45}#yp .cl.ytd{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--pen)}
+#yp .cl.yws{outline:2px solid var(--ink);outline-offset:1px}
+#yp .ky{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--soft);margin:8px 0 16px}
+#yp .ky i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+#yp .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}#yp .bar h3{flex:1 1 180px;font-size:20px}
+#yp .dy{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
+#yp .dy .dt{font:700 16px/1.15 Outfit,sans-serif}#yp .dy .dt small{display:block;font:13px "Atkinson Hyperlegible",sans-serif;color:var(--soft)}
+#yp .dy.now .dt{color:var(--pen)}
+#yp .ls{border-radius:10px;padding:9px 11px;margin-bottom:6px;background:color-mix(in srgb,hsl(var(--h) var(--S) var(--L)) 11%,var(--bg));border:1px solid color-mix(in srgb,hsl(var(--h) var(--S) var(--L)) 35%,transparent)}
+#yp .ls.fx{background:var(--panel);border-color:var(--rule)}#yp .ls.off{background:none;border-style:dashed}
+#yp .ls .tp{font-size:13px;color:var(--soft)}
+#yp .ls ul{list-style:none;padding:0;margin:6px 0 0}
+#yp .ls li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:6px;align-items:center;font-size:14px;padding:2px 0}
+#yp .ls li b{font-family:Outfit,sans-serif}
+#yp .mv{display:flex;gap:2px}#yp .mv button{min-height:30px;min-width:30px;padding:0 6px;font-size:13px;border-radius:7px}
+#yp .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#yp .tools button,#yp .tools select{min-height:34px;font-size:13px;padding:0 10px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font-family:inherit}
+#yp .lbl{display:flex;gap:6px;margin-top:6px;align-items:center;font-size:13px;color:var(--soft)}
+#yp .lbl input{flex:1;font:inherit;font-size:14px;min-height:34px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 8px}
+#yp .ins{display:none;flex-wrap:wrap;gap:6px;margin:4px 0 8px}#yp .dy:hover .ins,#yp .ins.open{display:flex}
+#yp .ins button{min-height:30px;font-size:12px;padding:0 10px;border-radius:8px;border:1px dashed var(--soft);background:none;color:var(--soft)}
+#yp .msg{border-left:4px solid var(--pen);padding:6px 10px;margin:0 0 12px;background:var(--panel);font-size:14px}
+#yp .ok{border-left-color:hsl(140 50% 40%)}
+#yp .sv{font-size:13px;color:var(--soft)}
+#yp .ls .chip{margin-right:6px}
+@media(max-width:700px){#yp .figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="band" style="border-top:1px solid var(--rule)"><div class="wrap">
   <h2>Pacing</h2>
@@ -323,7 +368,7 @@ function detail(){const a=$("detail");
 function drawPace(){$("pace").innerHTML=C.map(c=>{const L=c.rows.filter(r=>r.k==="L"),sh=c.shift,tot=L.length+sh.over;
  const done=L.filter(r=>{const ck=CK[c.cls+"|"+r.d];return ck&&ck.a!=="none"&&ck.a!=="off"}).length,unc=L.filter(r=>r.d<TK&&!CK[c.cls+"|"+r.d]).length;
  const txt=sh.added||sh.gained||sh.lost?`${sh.added?`${sh.added} catch-up lesson${sh.added>1?"s":""} added · `:""}${sh.gained?`${sh.gained} lesson${sh.gained>1?"s":""} gained by teaching ahead · `:""}${sh.lost?`${sh.lost} lesson${sh.lost>1?"s":""} lost to tests, trips or events · `:""}plan now ends ${sh.end?fmt(pd(sh.end)):"–"} (was ${fmt(pd(c.st.last))}) · ${sh.flex} flex lessons left${sh.over?` · ${sh.over} lesson${sh.over>1?"s":""} no longer fit this year`:""}`:`On track · last scheme lesson ${fmt(pd(c.st.last))}`;
- return `<div class="prow" style="--h:${c.h}"><span class="chip">${esc(c.cls)}</span><div class="track"><i style="width:${Math.round(done/tot*100)}%"></i></div><small class="${sh.added+sh.lost>sh.gained?"lag":""}">${done} of ${tot} lessons confirmed taught · ${esc(txt)}${unc?` · ${unc} past lesson${unc>1?"s":""} not confirmed yet`:""}</small></div>`}).join("")}
+ return `<div class="prow" style="--h:${c.h}"><span class="chip">${esc(c.cls)}</span><div class="track"><i style="width:${Math.round(done/tot*100)}%"></i></div><small class="${sh.added+sh.lost>sh.gained?"lag":""}">${done} of ${tot} lessons confirmed taught · ${esc(txt)}${unc?` · ${unc} past lesson${unc>1?"s":""} not confirmed yet`:""}</small>${(m=>m.length?`<small class="lag">⚠ Not in the year plan yet: ${esc(m.join(", "))}</small>`:"")(missingSkills(c))}</div>`}).join("")}
 
 const TKEY="lc2027-timetable";
 const SAMPLE={"0-1":"7A","0-2":"9A","0-3":"12B","0-4":"12B","0-6":"8D","1-1":"8D","1-2":"7A","1-4":"9A","1-5":"12B","1-6":"11D","2-1":"9A","2-3":"7A","2-5":"11D","2-6":"11D","2-7":"8D","3-2":"8D","3-3":"9A","3-4":"11D","3-6":"7A","3-7":"12B","4-2":"7A","4-4":"12B"};
@@ -351,10 +396,10 @@ function drawPer(){const w=WEEKS[pw];$("pl").textContent=`Week ${pw+1} · ${fmt(
 function drawTT(){let h=`<label>Periods per day <select id="np">${[4,5,6,7,8,9,10].map(n=>`<option${n===TT.np?" selected":""}>${n}</option>`).join("")}</select></label><div class="pgw"><table class="tt"><thead><tr><th></th>${DN.map(d=>`<th>${d}</th>`).join("")}</tr></thead><tbody>`;
  for(let p=1;p<=TT.np;p++)h+=`<tr><th>P${p}</th>${DN.map((d,i)=>{const k=i+"-"+p,v=TT.g[k]||"";return `<td><select data-k="${k}" aria-label="${d} period ${p}"><option value="">Free</option>${C.map(c=>`<option${v===c.cls?" selected":""}>${esc(c.cls)}</option>`).join("")}</select></td>`}).join("")}</tr>`;
  $("tt").innerHTML=h+`</tbody></table></div>`}
-function view(v){cur=["periods","month","year"].includes(v)?v:"periods";
- $("year").hidden=cur!=="year";$("per").hidden=cur!=="periods";$("mon").hidden=cur!=="month";
- [["v-per","periods"],["v-mon","month"],["v-year","year"]].forEach(([id,x])=>$(id).setAttribute("aria-selected",cur===x));drawViews()}
-function drawViews(){if(cur==="periods")drawPer();if(cur==="month")drawMon()}
+function view(v){cur=["periods","month","year","plan"].includes(v)?v:"periods";
+ $("yp").hidden=cur!=="plan";$("year").hidden=cur!=="year";$("per").hidden=cur!=="periods";$("mon").hidden=cur!=="month";
+ [["v-per","periods"],["v-mon","month"],["v-year","year"],["v-plan","plan"]].forEach(([id,x])=>$(id).setAttribute("aria-selected",cur===x));drawViews()}
+function drawViews(){if(cur==="periods")drawPer();if(cur==="month")drawMon();if(cur==="plan"&&typeof drawYP==="function")drawYP()}
 let pm=TODAY.getFullYear()===2027&&TODAY.getMonth()>=1?TODAY.getMonth():1;
 function drawMon(){$("ml").textContent=`${MF[pm]} 2027`;$("mp").disabled=pm<=1;$("mn").disabled=pm>=11;
  const f=new Date(2027,pm,1),st=add(f,-((f.getDay()+6)%7));let h=DN.map(dn=>`<div class="dh" style="border:0">${dn}</div>`).join("");
@@ -364,6 +409,7 @@ function refresh(){save();C.forEach(compute);if(typeof drawEOD==="function")draw
 const go=i=>{if(cur==="month"){pm=add(WEEKS[i],3).getMonth();drawMon();$("mon").scrollIntoView({behavior:"smooth",block:"start"});return}if(cur==="periods"){pw=i;drawPer();$("per").scrollIntoView({behavior:"smooth",block:"start"});return}const el=$("w"+i);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})};
 document.addEventListener("click",e=>{const t=e.target;
  if(t.closest("#v-year")){location.hash="year";return}
+ if(t.closest("#v-plan")){location.hash="plan";return}
  if(t.closest("#v-mon")){location.hash="month";return}
  const nq=t.closest("button[data-nq]");if(nq){const k=nq.dataset.nc+"|"+nq.dataset.nd;if(CK[k]){CK[k]=Object.assign({},CK[k],{note:nq.dataset.nq});refresh()}return}
  const sb=t.closest("button[data-sk]");if(sb){const k=sb.dataset.skc+"|"+sb.dataset.skd,o=CK[k];if(o){const id=sb.dataset.sk,q=sb.dataset.sst;
@@ -429,7 +475,7 @@ function pretend(v,remote){const was=PRET,old=was?Object.keys(CK):[];PRET=v||nul
  subChecks();
  if(!remote)pushSettings()}
 function pushSettings(){if(!DB)return;const tt={np:TT.np,g:Object.assign({},TT.g),sample:!!TT.sample},rt=RT;setSync("wait");queue("s-tt",()=>api({action:"setting",name:"tt",value:tt}));queue("s-rt",()=>api({action:"setting",name:"rt",value:rt}))}
-function redraw(){C.forEach(compute);drawGrid();drawYear();drawViews();detail();drawPace();drawEOD();schedulePub()}
+function redraw(){C.forEach(compute);drawGrid();drawYear();drawViews();detail();drawPace();drawEOD();schedulePub();if(typeof planStatusSoon==="function")planStatusSoon()}
 /* ---- Student site: rebuild each class's Google Sheet from confirmed lessons only ---- */
 const SHEET={"7A":"1z_KKAlqXIyepXylQ3P9UioA3g5fui3o1WI_BqdMZywY","8D":"1mmLX2cqEUVXYtwcTovMUf7tRqtuBLffeLr3B6rbDszk","9A":"119Xp2mJiKBEzSqPh9AtJ_LNNk1_iXcaL8qMu220Ykls","11D":"1MPzp4wN-sl3EwqA4d1rlBd-jnB5pargUsPEfEH2pNkU","12B":"1ec53djV0wU5BhQwIdXcibLK_M2N12zKUlEQ0YnSSbvo"};
 let MCP=null,OWNER=null,PUB={},pubFresh=false,checksFresh=false,pubBusy=false,pubTimer=null,pubErr="",mcpTried=false;
@@ -475,10 +521,158 @@ async function load(first){if(!PIN||loading||(PEND&&!first))return;loading=true;
  try{const j=await api({action:"load"});DB=true;MCP=true;OWNER=true;
   if(!PEND){const fresh={};Object.keys(j.checks||{}).forEach(k=>{const o=parseCheck(k,j.checks[k]);if(o)fresh[k]=o});CK=fresh;LAST={};Object.keys(fresh).forEach(k=>LAST[k]=ser(fresh[k]));
    try{localStorage.setItem(KEY,JSON.stringify(CK))}catch(e){}}
+  if(j.plan&&!YPDIRTY&&applyPlan(j.plan)){try{localStorage.setItem(PKEY,JSON.stringify(j.plan))}catch(e){}}
   applySettings(j.settings);pubFresh=true;checksFresh=true;try{localStorage.setItem("lc2027-pin",PIN)}catch(e){}
   setSync("ok");redraw()}
  catch(e){if(String(e&&e.message)==="pin"){OWNER=false;DB=null;PIN="";try{localStorage.removeItem("lc2027-pin")}catch(x){}redraw();setSync("badpin")}else if(String(e&&e.message)==="locked"){setSync("error")}else setSync("error")}
  loading=false}
+/* ---- Year plan from the Google Sheet "Year plan 2027 (private)": one tab per class ---- */
+const PKEY="lc2027-plan";
+C.forEach(c=>{c.plan0=c.plan;c.st0=Object.assign({},c.st);c.planSrc="built-in"});
+function addSchoolDays(k,n){const d=pd(k);while(n>0){d.setDate(d.getDate()+1);if(d.getDay()>0&&d.getDay()<6)n--}return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function planFromRows(c,rows){
+ const dates=c.plan0.map(p=>p.d).sort(),items=[],cnt={},tot={};
+ rows.forEach((r,ix)=>{const ty=String(r[0]||"").trim().toLowerCase(),t=String(r[1]||"").trim();
+  if(!ty&&!t)return;
+  if(ty.startsWith("flex")){items.push({k:"F",pr:ix});return}
+  if(ty.indexOf("revision")>=0&&!t){const it={k:"R",pr:ix};if(r[4])it.note=String(r[4]);items.push(it);return}
+  const s=String(r[2]||"").split(/[,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  const it={k:"L",t,s,pr:ix};if(ty==="event")it.ev=1;if(r[3])it.lab=String(r[3]).trim();if(r[4])it.note=String(r[4]).trim();
+  if(!it.ev)tot[t]=(tot[t]||0)+1;items.push(it)});
+ items.forEach(it=>{if(it.k==="L"&&!it.ev){cnt[it.t]=(cnt[it.t]||0)+1;it.i=cnt[it.t];it.n=tot[it.t]}});
+ const last=dates[dates.length-1];
+ items.forEach((it,j)=>{it.d=j<dates.length?dates[j]:addSchoolDays(last,j-dates.length+1)});
+ for(let j=items.length;j<dates.length;j++)items.push({k:"F",d:dates[j]});
+ return items}
+function applyPlan(P){if(!P||typeof P!=="object")return false;let any=false;
+ C.forEach(c=>{const rows=P[c.cls];if(!Array.isArray(rows)||!rows.length)return;
+  try{const pl=planFromRows(c,rows);const L=pl.filter(x=>x.k==="L");if(!L.length)return;
+   c.plan=pl;c.planSrc="sheet";c.src=rows.map(r=>[0,1,2,3,4].map(i=>String(r[i]==null?"":r[i])));c.st=Object.assign({},c.st0,{total:L.length,last:L[L.length-1].d,flex:pl.filter(x=>x.k==="F").length,rev:pl.filter(x=>x.k==="R").length});any=true}catch(e){}});
+ return any}
+try{applyPlan(JSON.parse(localStorage.getItem(PKEY)||"null"))}catch(e){}
+function missingSkills(c){const have=new Set();c.plan.forEach(p=>{if(p.k==="L")(p.s||[]).forEach(s=>have.add(p.t+":"+s))});
+ const m=[];Object.keys(c.T).forEach(t=>{const T=c.T[t]||{};["A","B"].forEach(P=>(T[P]||[]).forEach((x,ix)=>{if(!have.has(t+":"+P+(ix+1)))m.push("T"+t+" "+P+(ix+1))}))});return m}
+/* live dates back to the sheet: where each planned lesson is now, and whether it was taught */
+let psTimer=null;const PSLAST={};
+function planStatusRows(c){let n=0;c.plan.forEach(p=>{if(p.pr!=null)n=Math.max(n,p.pr+1)});const out=[];for(let k=0;k<n;k++)out.push(["","",""]);
+ const seen=new Set();
+ (c.rows||[]).forEach(r=>{if(!r||r.pr==null||r.cu||seen.has(r.pr))return;const ck=CK[c.cls+"|"+r.d];
+  if(ck&&ck.a==="off")return;
+  seen.add(r.pr);const when=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][pd(r.date).getDay()]+" "+fmt(pd(r.date)),per=r.p?"P"+r.p:"";
+  const to=c.ins[r.d],toTxt=to?fmt(pd(to.slice(0,10)))+(to.length>10?" · P"+(+to.slice(11)):""):"an extra lesson";
+  let w=when,st=ck?({all:"Taught",part:"Part taught on "+fmt(pd(r.date))+"; rest on "+toTxt}[ck.a]||""):(r.date<TK?"Not confirmed yet":"");
+  let pp=per;if(ck&&ck.a==="none"){w=to?toTxt:"extra lesson";pp="";st="Not taught on "+fmt(pd(r.date))+"; moved"}
+  out[r.pr]=[w,pp,st]});
+ const nRows=(c.rows||[]).length;
+ c.plan.forEach((p,j)=>{if(p.pr==null||seen.has(p.pr))return;if(p.k==="F"||p.k==="R"){out[p.pr]=["","",p.k==="F"?"Not needed (used by the plan)":""];return}
+  out[p.pr]=["–","",j>=nRows?"Doesn't fit this year":"Covered early (taught ahead)"]});
+ return out}
+function planStatusSoon(){if(OWNER!==true||!DB||(typeof PRET!=="undefined"&&PRET))return;clearTimeout(psTimer);
+ psTimer=setTimeout(async()=>{for(const c of C){if(c.planSrc!=="sheet")continue;const rows=planStatusRows(c),k=JSON.stringify(rows);if(PSLAST[c.cls]===k)continue;
+  try{await api({action:"planStatus",cls:c.cls,rows});PSLAST[c.cls]=k}catch(e){}}},5000)}
+/* ---- Edit year plan: the year strip by day, editable; saves to the private plan sheet ---- */
+let YPDIRTY=false,ypc=0,ypw=tw,ypMsg="";const YPU=[],YPT={};
+try{const k=localStorage.getItem("lc2027-ypc");const i=C.findIndex(c=>c.cls===k);if(i>=0)ypc=i}catch(e){}
+const hueT=(c,t)=>{const i=Object.keys(c.T).indexOf(String(t));return i<0?0:Math.round(i*137.5)%360};
+const sk=r=>String(r[2]||"").split(/[,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+const skSort=a=>a.slice().sort((x,y)=>x[0]===y[0]?(+x.slice(1))-(+y.slice(1)):x<y?-1:1);
+const isLes=r=>r&&!String(r[0]).toLowerCase().startsWith("flex")&&!(String(r[0]).toLowerCase().indexOf("revision")>=0&&!r[1]);
+const WDN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function ensureSrc(c){if(c.src&&c.planSrc==="sheet")return;
+ const rows=c.plan.map(p=>p.k==="F"?["Flex","","","",""]:p.k==="R"?["IGCSE revision","","","",p.note||""]:["Lesson",String(p.t),(p.s||[]).join(", "),p.lab||"",p.note||""]);
+ while(rows.length&&rows[rows.length-1][0]==="Flex")rows.pop();
+ applyPlan({[c.cls]:rows});compute(c)}
+function lockedSet(c){const L=new Set();(c.rows||[]).forEach(r=>{if(r&&r.pr!=null&&r.date<TK)L.add(r.pr)});return L}
+function commit(c,rows,msg){YPU.push({cls:c.cls,rows:JSON.stringify(c.src)});if(YPU.length>40)YPU.shift();
+ c.src=rows;applyPlan({[c.cls]:rows});YPDIRTY=true;ypMsg=msg||"";
+ try{const P=JSON.parse(localStorage.getItem(PKEY)||"{}")||{};P[c.cls]=rows;localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}
+ redraw();savePlanSoon(c)}
+function savePlanSoon(c){clearTimeout(YPT[c.cls]);ypSave("wait");
+ YPT[c.cls]=setTimeout(async()=>{try{await api({action:"savePlan",cls:c.cls,rows:c.src.map(r=>[r[0],r[1],(c.T[r[1]]||{}).title||"",r[2],r[3],r[4]])});
+  if(!Object.values(YPT).some(Boolean))YPDIRTY=false;YPT[c.cls]=0;ypSave("ok")}catch(e){YPT[c.cls]=0;ypSave("err")}},1200)}
+function ypSave(s){const el=document.getElementById("ypsv");if(el)el.textContent={wait:"Saving…",ok:"✓ Saved to your year plan. The calendar and lessons that follow have moved.",err:"Couldn't save. Check your connection; your change is kept in this browser."}[s]||""}
+function cellYP(c,d,wi){const k=iso(d),ids=c.byDate[k]||[],rs=ids.map(id=>c.by[id]),r=rs.find(x=>x.k==="L")||rs[0];
+ const cl=(d<TODAY?" ypa":"")+(k===TK?" ytd":"")+(wi===ypw?" yws":"");
+ if(r){const t=c.T[r.t]||{},why=c.offd[r.d]!==undefined?` · no lesson: ${c.offd[r.d]||"event"}`:r.k==="L"?` · T${r.t} ${t.title||""}${r.lab?" · "+r.lab:""}${(r.s||[]).length?" · "+r.s.join(", "):""}`:r.k==="R"?" · IGCSE revision":" · Flex";
+  const k2=c.offd[r.d]!==undefined?"yev":r.k==="F"?"yf":r.k==="R"?"":(r.s||[]).length?"":"ylb";
+  return `<button type="button" class="cl ${k2}${cl}" style="--h:${r.k==="R"?38:hueT(c,r.t)}" data-ypw="${wi}" title="${WDN[d.getDay()]} ${fmt(d)}${esc(why)}" aria-label="${WDN[d.getDay()]} ${fmt(d)}${esc(why)}"></button>`}
+ if(c.offBy[k])return `<span class="cl yx${cl}" title="${WDN[d.getDay()]} ${fmt(d)} · ${esc(c.offBy[k])}"></span>`;
+ return `<span class="cl ye"></span>`}
+function lessonCard(c,r,L){const T=c.T[r.t]||{},h=hueT(c,r.t),j=r.pr,ed=OWNER===true&&j!=null&&!r.cu&&r.date>=TK&&c.offd[r.d]===undefined,rows=c.src||[];
+ if(c.offd[r.d]!==undefined)return `<div class="ls off" style="--h:${h}"><b>No lesson: ${esc(c.offd[r.d]||"event")}</b><div class="tp">Recorded in the end-of-day check. The planned lesson moved to the next one.</div></div>`;
+ if(r.k==="F"){let tools="";
+  if(OWNER===true&&r.date>=TK){const pi=j!=null?"r"+j:"p"+c.plan.findIndex(p=>p.d===r.od&&p.k==="F"&&p.pr==null);
+   tools=`<div class="tools"><span class="tp" style="align-self:center">Use it for:</span>${["Revision","Quiz","Event"].map(x=>`<button type="button" data-ya="flex" data-y="${pi}" data-v="${x}">${x}</button>`).join("")}</div>`}
+  return `<div class="ls fx"><b>Flex lesson</b><div class="tp">Spare: used up when lessons run over.</div>${tools}</div>`}
+ if(r.k==="R")return `<div class="ls" style="--h:38"><b>IGCSE revision</b>${r.note?`<div class="tp">${esc(r.note)}</div>`:""}</div>`;
+ const S=r.s||[];
+ const prevSame=ed&&rows.slice(0,j).map((x,i)=>[x,i]).reverse().find(([x,i])=>isLes(x)&&x[1]===String(r.t)&&String(x[0]).toLowerCase()!=="event");
+ const prevOk=prevSame&&!L.has(prevSame[1]);
+ const nx=ed?rows[j+1]:null,nxOk=nx&&isLes(nx)&&nx[1]===String(r.t)&&String(nx[0]).toLowerCase()!=="event"&&!L.has(j+1);
+ const cand=Object.keys(T).length?["A","B"].flatMap(P=>(T[P]||[]).map((x,i)=>P+(i+1))).filter(x=>!S.includes(x)):[];
+ const miss=new Set(missingSkills(c).filter(x=>x.startsWith("T"+r.t+" ")).map(x=>x.split(" ")[1]));
+ const kind=String((rows[j]||[])[0]||"").toLowerCase()==="event"?"Event":"";
+ return `<div class="ls" style="--h:${h}"><span class="chip" style="--h:${h}">T${esc(r.t)}</span><b>${kind?esc(r.lab||"Event")+" (no lesson)":esc(T.title||"")}</b>
+ <div class="tp">${kind?`Topic ${esc(r.t)} carries on next lesson`:`Lesson ${r.i} of ${r.n}${r.lab?" · "+esc(r.lab):""}${r.cu?" · catch-up from the end-of-day check":""}`}</div>
+ ${S.length?`<ul>${S.map(x=>`<li><b>${esc(x)}</b><span>${esc(skt(c,r.t,x))}</span>${ed?`<span class="mv"><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(x)}" data-v="-1" ${prevOk?"":"disabled"} title="Teach it in the lesson before" aria-label="Move ${esc(x)} to the lesson before">◂</button><button type="button" data-ya="mv" data-y="${j}" data-s="${esc(x)}" data-v="1" title="Teach it in the next lesson" aria-label="Move ${esc(x)} to the next lesson">▸</button></span>`:""}</li>`).join("")}</ul>`:""}
+ ${ed?`<div class="tools">
+  ${kind?"":`<button type="button" data-ya="comb" data-y="${j}" ${nxOk?"":"disabled"} title="${nxOk?"Pull the next lesson into this one: everything after moves earlier":"The next lesson is a different topic"}">Faster: join with next lesson</button>
+  <button type="button" data-ya="split" data-y="${j}" title="Add a lesson: everything after moves later">Slower: split into 2 lessons</button>`}
+  ${!S.length?`<button type="button" data-ya="del" data-y="${j}" title="Everything after moves earlier">Remove ${kind?"event":"lesson"}</button>`:""}
+  ${cand.length&&!kind?`<select data-ya="add" data-y="${j}" aria-label="Add a skill to this lesson"><option value="">+ Add a skill…</option>${cand.map(x=>`<option value="${x}">${miss.has(x)?"⚠ ":""}${x}: ${esc(skt(c,r.t,x).slice(0,60))}</option>`).join("")}</select>`:""}
+  <select data-ya="ins" data-y="${j}" aria-label="Insert before this lesson"><option value="">+ Before this lesson…</option><option value="Event">Event, no lesson (trip, assembly…)</option><option value="Revision">Revision lesson</option><option value="Quiz">Quiz</option><option value="IB exam practice">IB exam practice</option></select>
+ </div>
+ <label class="lbl">${kind?"Event":"Label"} <input type="text" maxlength="60" data-ya="lab" data-y="${j}" value="${esc(r.lab||"")}" placeholder="${kind?"e.g. School trip":"e.g. Topic quiz (students see this)"}"></label>`:""}
+ </div>`}
+function drawYP(){const box=$("yp");if(!box)return;const c=C[ypc];ensureSrc(c);const L=lockedSet(c);
+ const st=c.shift||{},tot=c.plan.filter(p=>p.k==="L"&&(p.s||[]).length).length,miss=missingSkills(c),end=st.end?pd(st.end):null;
+ const fnd=st.over?`${st.over} ${c.year} lesson${st.over>1?"s don't":" doesn't"} fit before the end of the year`:`All ${tot} ${c.year} lessons fit${end?` by ${WDN[end.getDay()]} ${fmt(end)}`:""}, leaving ${st.flex||0} flex lessons`;
+ let strip="",lm=-1;WEEKS.forEach((w,i)=>{const m=w.getMonth(),lb=(m!==lm&&w.getDate()<=7)||i===0?MN[m]:"";if(lb)lm=m;strip+=`<span class="mo">${lb}</span>`;for(let d=0;d<5;d++)strip+=cellYP(c,add(w,d),i)});
+ const w=WEEKS[ypw];
+ const days=[0,1,2,3,4].map(i=>{const d=add(w,i),k=iso(d),rs=(c.byDate[k]||[]).map(id=>c.by[id]);
+  const body=rs.length?rs.map(r=>(r.p?`<div class="tp" style="margin-bottom:2px">P${r.p}</div>`:"")+lessonCard(c,r,L)).join(""):`<div class="tp" style="font-style:italic">${esc(c.offBy[k]||`No ${c.year} lesson`)}</div>`;
+  return `<div class="dy${k===TK?" now":""}"><div class="dt">${WDN[d.getDay()]} ${d.getDate()}<small>${MN[d.getMonth()]}</small></div><div>${body}</div></div>`}).join("");
+ box.innerHTML=`<div class="ypc">${C.map((x,i)=>`<button type="button" data-ypc="${i}" style="--h:${x.h}" aria-pressed="${i===ypc}">${esc(x.year)} · ${esc(x.cls)}</button>`).join("")}</div>
+ <p class="fnd">${esc(fnd)}</p>
+ <div class="figs"><div class="fig"><b>${tot}</b><span>lessons in the plan</span></div><div class="fig"><b>${st.flex||0}</b><span>flex lessons left</span></div><div class="fig"><b>${end?fmt(end):"–"}</b><span>last planned lesson</span></div><div class="fig${miss.length?" bad":""}"><b>${miss.length}</b><span>skills missing from the plan</span></div></div>
+ ${miss.length?`<p class="msg">⚠ Not in the plan yet: ${esc(miss.join(", "))}. Add each one to a lesson with “+ Add a skill”.</p>`:""}
+ ${st.over?`<p class="msg">⚠ ${st.over} lesson${st.over>1?"s":""} run past the last lesson day. Join lessons or turn an event back into a lesson.</p>`:""}
+ ${ypMsg?`<p class="msg ok">${esc(ypMsg)}</p>`:""}
+ ${OWNER===true?"":`<p class="msg">Enter your PIN at the top of the page to edit the plan.</p>`}
+ <div class="ys"><div class="yr" role="grid" aria-label="${esc(c.cls)} year by day">${strip}</div></div>
+ <div class="ky"><span><i style="background:hsl(200 58% 46%)"></i>Lesson, coloured by topic</span><span><i style="background:repeating-linear-gradient(135deg,hsl(200 58% 46%) 0 3px,transparent 3px 5px)"></i>Quiz, revision or event</span><span><i style="box-shadow:inset 0 0 0 1.5px #999"></i>Flex</span><span><i style="background:repeating-linear-gradient(45deg,#bbb 0 3px,transparent 3px 6px)"></i>No lesson: holiday or exam week</span><span><i style="box-shadow:0 0 0 2px var(--pen)"></i>Today</span></div>
+ <div class="bar"><button type="button" data-ypn="-1" aria-label="Previous week" ${ypw?"":"disabled"}>‹</button><h3>Week of ${WDN[w.getDay()]} ${fmt(w)}</h3><button type="button" data-ypn="0">This week</button><button type="button" data-ypn="1" aria-label="Next week" ${ypw<WEEKS.length-1?"":"disabled"}>›</button>${OWNER===true?`<button type="button" data-ya="undo" ${YPU.some(u=>u.cls===c.cls)?"":"disabled"}>Undo</button>`:""}</div>
+ <p class="sv" id="ypsv" aria-live="polite"></p>
+ <div>${days}</div>`}
+function ypAct(a,el){const c=C[ypc],rows=(c.src||[]).map(r=>r.slice()),y=el.dataset.y,j=+y;
+ if(a==="undo"){const i=YPU.map(u=>u.cls).lastIndexOf(c.cls);if(i<0)return;const u=YPU.splice(i,1)[0];c.src=JSON.parse(u.rows);applyPlan({[c.cls]:c.src});YPDIRTY=true;ypMsg="Undone.";redraw();savePlanSoon(c);return}
+ if(a==="flex"){const v=el.dataset.v;let at;
+  if(y[0]==="r")at=+y.slice(1);else{const pi=+y.slice(1);while(rows.length<pi)rows.push(["Flex","","","",""]);at=rows.length;rows.push(["Flex","","","",""])}
+  let t="";for(let i=at-1;i>=0;i--)if(isLes(rows[i])&&rows[i][1]){t=rows[i][1];break}
+  rows[at]=[v==="Event"?"Event":"Lesson",t,"",v==="Event"?"Event":v,""];commit(c,rows,`Flex lesson turned into ${v.toLowerCase()==="event"?"an event":"a "+v.toLowerCase()} lesson. Rename it in its label box.`);return}
+ const r=rows[j];if(!r)return;const S=sk(r);
+ if(a==="comb"){const n=rows[j+1];r[2]=skSort([...new Set(S.concat(sk(n)))]).join(", ");if(!r[3]&&n[3])r[3]=n[3];rows.splice(j+1,1);commit(c,rows,"Joined: every lesson after this one moved one lesson earlier.");return}
+ if(a==="split"){let a1=S,b1=S;if(S.length>=2){const h=Math.ceil(S.length/2);a1=S.slice(0,h);b1=S.slice(h)}
+  r[2]=a1.join(", ");rows.splice(j+1,0,["Lesson",r[1],b1.join(", "),S.length<2?"Continued":"",""]);commit(c,rows,"Split: a lesson was added, and every lesson after it moved one lesson later.");return}
+ if(a==="del"){rows.splice(j,1);commit(c,rows,"Removed: every lesson after it moved one lesson earlier.");return}
+ if(a==="mv"){const x=el.dataset.s,dir=+el.dataset.v;let k=-1;
+  for(let i=j+dir;i>=0&&i<rows.length;i+=dir)if(isLes(rows[i])&&rows[i][1]===r[1]&&String(rows[i][0]).toLowerCase()!=="event"){k=i;break}
+  if(k<0&&dir<0)return;
+  r[2]=S.filter(q=>q!==x).join(", ");
+  if(k<0){rows.splice(j+1,0,["Lesson",r[1],x,"",""]);k=j+1}else rows[k][2]=skSort([...new Set(sk(rows[k]).concat([x]))]).join(", ");
+  let m=`${x} moved to the ${dir<0?"lesson before":"next lesson"}.`;
+  if(!sk(r).length&&!r[3]){rows.splice(j,1);m+=" This lesson was left empty, so it was removed and the lessons after it moved earlier."}
+  commit(c,rows,m);return}
+ if(a==="add"){const v=el.value;if(!v)return;r[2]=skSort([...new Set(S.concat([v]))]).join(", ");commit(c,rows,`${v} added to this lesson.`);return}
+ if(a==="ins"){const v=el.value;if(!v)return;rows.splice(j,0,[v==="Event"?"Event":"Lesson",r[1],"",v,""]);commit(c,rows,`${v==="Event"?"Event":v} added: this lesson and every lesson after it moved one lesson later.`);return}
+ if(a==="lab"){r[3]=el.value.trim();commit(c,rows,"Label saved. Students see it once you confirm the lesson as taught.");return}}
+$("yp").addEventListener("click",e=>{const t=e.target;
+ const cb=t.closest("button[data-ypc]");if(cb){ypc=+cb.dataset.ypc;ypMsg="";try{localStorage.setItem("lc2027-ypc",C[ypc].cls)}catch(x){}drawYP();return}
+ const wb=t.closest("[data-ypw]");if(wb){ypw=+wb.dataset.ypw;drawYP();return}
+ const nb=t.closest("button[data-ypn]");if(nb){const v=+nb.dataset.ypn;ypw=v?Math.max(0,Math.min(WEEKS.length-1,ypw+v)):tw;drawYP();return}
+ const ab=t.closest("button[data-ya]");if(ab&&!ab.disabled&&OWNER===true)ypAct(ab.dataset.ya,ab)});
+$("yp").addEventListener("change",e=>{const el=e.target.closest("[data-ya]");if(el&&OWNER===true&&["add","ins","lab"].includes(el.dataset.ya))ypAct(el.dataset.ya,el)});
+
 const subChecks=()=>load(true);
 document.addEventListener("change",e=>{if(e.target.id==="pretend")pretend(e.target.value)});
 $("realnow").onclick=()=>pretend(null);
